@@ -166,6 +166,11 @@ export const LANDMARKS: Landmark[] = [
   { name: "La Trinité", note: "9e", lon: 2.33139, lat: 48.8773, zoom: 3.2, z: 15, top: 45 },
   { name: "Parc Martin Luther King", note: "17e", lon: 2.31364, lat: 48.89119, zoom: 2.4 },
   { name: "La Recyclerie", note: "18e", lon: 2.344, lat: 48.89762, zoom: 3.6 },
+  // Levallois-Perret and Clichy, north of Neuilly.
+  { name: "Île de la Jatte", note: "Levallois", lon: 2.26851, lat: 48.89461, zoom: 2.4 },
+  { name: "Parc de la Planchette", note: "Levallois", lon: 2.28607, lat: 48.89518, zoom: 3 },
+  { name: "Maison du Peuple", note: "Clichy", lon: 2.31466, lat: 48.90131, zoom: 3.4 },
+  { name: "Parc Roger-Salengro", note: "Clichy", lon: 2.31166, lat: 48.90474, zoom: 3 },
 ];
 
 /** File-name form of a landmark's name, for its picture in public/thumbs. */

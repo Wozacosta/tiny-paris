@@ -6,9 +6,9 @@
 
 [![Tiny Paris: the whole map, with its landmarks named](public/og.png)](https://tiny.paris)
 
-All of Paris inside the périphérique, plus Neuilly and La Défense, as one
+All of Paris inside the périphérique, plus Neuilly, Levallois, Clichy and La Défense, as one
 hand-painted-looking isometric map. The city is first drawn in code from
-OpenStreetMap and IGN data (109,000 buildings with their real heights, ages
+OpenStreetMap and IGN data (116,000 buildings with their real heights, ages
 and roofs), then repainted tile by tile with an image model. On top of the
 painting, thousands of cars, RATP buses on their real lines, métro trains,
 Vélib' bikes, boats and people go about their day, and every building can be
@@ -53,7 +53,7 @@ You only need this to change the map itself. Each script says more at its top.
 
 ```sh
 node scripts/fetch-boundary.mjs   # the outline: Paris inside the périphérique
-node scripts/extend-boundary.mjs  # …plus Neuilly and La Défense
+node scripts/extend-boundary.mjs  # …plus Neuilly, Levallois, Clichy and La Défense
 node scripts/fetch-bdtopo.mjs     # IGN building heights, materials and years
 npm run data                      # OSM buildings, streets, water, trees → paris.json, packed into paris.bin
 npm run data:streets              # one-way streets, street names, traffic lights, bus and métro stops

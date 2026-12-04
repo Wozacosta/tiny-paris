@@ -36,20 +36,28 @@ const MIRRORS = [ENDPOINT, "https://overpass.private.coffee/api/interpreter", "h
 
 export async function overpass(query) {
   let last;
-  for (const url of MIRRORS) {
-    console.log(`querying ${new URL(url).host}…`);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "User-Agent": "tiny-paris/0.1", "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(query),
-    }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
-    if (res.ok) {
-      const osm = await res.json();
-      console.log(`got ${osm.elements.length} elements`);
-      return osm;
+  // The public servers are often full: go round the mirrors a few times, waiting in between.
+  for (let round = 0; round < 4; round++) {
+    if (round) await new Promise((r) => setTimeout(r, 20_000 * round));
+    for (const url of MIRRORS) {
+      console.log(`querying ${new URL(url).host}…`);
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "User-Agent": "tiny-paris/0.1", "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(query),
+      }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+      const text = await res.text().catch((e) => String(e));
+      if (res.ok) {
+        // A busy server can answer 200 with an error page, or cut the answer short.
+        try {
+          const osm = JSON.parse(text);
+          console.log(`got ${osm.elements.length} elements`);
+          return osm;
+        } catch {}
+      }
+      last = `overpass ${res.status}: ${text.slice(0, 200)}`;
+      console.warn(last);
     }
-    last = `overpass ${res.status}: ${(await res.text()).slice(0, 200)}`;
-    console.warn(last);
   }
   throw new Error(last);
 }

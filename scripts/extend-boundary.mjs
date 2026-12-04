@@ -1,6 +1,6 @@
 // Grows the map beyond the périphérique: adds Neuilly-sur-Seine and La Défense,
-// so the axis from the Arc de Triomphe runs on to the Grande Arche, and a few
-// landmarks just outside it.
+// so the axis from the Arc de Triomphe runs on to the Grande Arche, Levallois-Perret
+// and Clichy north of Neuilly, and a few landmarks just outside it.
 //   node scripts/extend-boundary.mjs   (after fetch-boundary.mjs)
 // Reads scripts/boundary.json's Paris ring and writes its `ring` as the union.
 
@@ -15,15 +15,20 @@ const FILE = new URL("./boundary.json", import.meta.url);
 const b = JSON.parse(await readFile(FILE, "utf8"));
 b.paris ??= b.ring;
 
-// Neuilly's outline from the same OSM extract as fetch-osm.mjs.
-const OSM = "paint/osm/ile-de-france.osm.pbf", TMP = mkdtempSync(join(tmpdir(), "neuilly-"));
+// A commune's outline from the same OSM extract as fetch-osm.mjs.
+const OSM = "paint/osm/ile-de-france.osm.pbf", TMP = mkdtempSync(join(tmpdir(), "communes-"));
 const run = (...args) => execFileSync("osmium", args, { stdio: ["ignore", "ignore", "inherit"] });
-run("tags-filter", OSM, "r/name=Neuilly-sur-Seine", "-O", "-o", `${TMP}/n.pbf`);
-run("export", `${TMP}/n.pbf`, "--geometry-types=polygon", "-f", "geojsonseq", "-O", "-o", `${TMP}/n.json`);
-const commune = readFileSync(`${TMP}/n.json`, "utf8").split(/[\n\x1e]/).filter(Boolean).map((l) => JSON.parse(l))
-  .find((f) => f.properties.admin_level === "8" && f.properties.boundary === "administrative");
-const outers = commune.geometry.type === "Polygon" ? [commune.geometry.coordinates[0]] : commune.geometry.coordinates.map((p) => p[0]);
-const neuilly = outers.sort((a, b) => b.length - a.length)[0];
+function communeRing(name) {
+  run("tags-filter", OSM, `r/name=${name}`, "-O", "-o", `${TMP}/n.pbf`);
+  run("export", `${TMP}/n.pbf`, "--geometry-types=polygon", "-f", "geojsonseq", "-O", "-o", `${TMP}/n.json`);
+  const commune = readFileSync(`${TMP}/n.json`, "utf8").split(/[\n\x1e]/).filter(Boolean).map((l) => JSON.parse(l))
+    .find((f) => f.properties.admin_level === "8" && f.properties.boundary === "administrative");
+  if (!commune) throw new Error(`no commune called ${name} in the extract`);
+  const outers = commune.geometry.type === "Polygon" ? [commune.geometry.coordinates[0]] : commune.geometry.coordinates.map((p) => p[0]);
+  return outers.sort((a, b) => b.length - a.length)[0];
+}
+const neuilly = communeRing("Neuilly-sur-Seine");
+const levallois = communeRing("Levallois-Perret"), clichy = communeRing("Clichy");
 const eq = (p, q) => Math.abs(p[0] - q[0]) < 1e-7 && Math.abs(p[1] - q[1]) < 1e-7;
 
 // La Défense: the business district inside the Boulevard Circulaire, the
@@ -38,7 +43,8 @@ const defense = [
 // outlines where they face each other.
 const kx = 73000, ky = 111200; // metres per degree here
 const near = (p, ring) => ring.some((q) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) < 400);
-const bridge = hull([...neuilly.filter((p) => near(p, b.paris)), ...b.paris.filter((p) => near(p, neuilly))]);
+const bridgeTo = (ring) => hull([...ring.filter((p) => near(p, b.paris)), ...b.paris.filter((p) => near(p, ring))]);
+const bridge = bridgeTo(neuilly);
 
 // Just past the périphérique: Parc des Princes, Stade Jean-Bouin and
 // Roland-Garros at Porte d'Auteuil, and the Tours Mercuriales at Porte de Bagnolet.
@@ -46,11 +52,12 @@ const auteuil = [[2.2600, 48.8395], [2.2505, 48.8395], [2.2500, 48.8440], [2.242
 const bagnolet = [[2.4110, 48.8682], [2.4198, 48.8682], [2.4198, 48.8632], [2.4110, 48.8630]];
 
 const close = (r) => (eq(r[0], r.at(-1)) ? r : [...r, r[0]]);
-const union = polygonClipping.union([close(b.paris)], [close(neuilly)], [close(defense)], [close(bridge)], [close(auteuil)], [close(bagnolet)]);
+const union = polygonClipping.union([close(b.paris)], [close(neuilly)], [close(defense)], [close(bridge)], [close(auteuil)], [close(bagnolet)],
+  [close(levallois)], [close(bridgeTo(levallois))], [close(clichy)], [close(bridgeTo(clichy))]);
 if (union.length !== 1) throw new Error(`the areas don't join up: ${union.length} pieces`);
 b.ring = union[0][0].slice(0, -1);
 await writeFile(FILE, JSON.stringify(b));
-console.log(`boundary: ${b.paris.length} points of Paris, ${neuilly.length} of Neuilly → ${b.ring.length}`);
+console.log(`boundary: ${b.paris.length} points of Paris, ${neuilly.length} of Neuilly, ${levallois.length} of Levallois, ${clichy.length} of Clichy → ${b.ring.length}`);
 
 /** Convex hull of [lon, lat] points (monotone chain). */
 function hull(pts) {

@@ -47,6 +47,8 @@ const RATES = {
   "gemini-2.5-flash-image": { input: 0.3, output: 30 },
   "gemini-3.1-flash-image": { input: 0.5, output: 60 },
   "gemini-3-pro-image": { input: 2, output: 120 },
+  // $30 per million image tokens, $7.50 for thinking: all counted at the image rate.
+  "gemini-nano-banana-2.1": { input: 1.5, output: 30 },
 };
 const rate = RATES[opt.model];
 if (!rate) throw new Error(`no known price for ${opt.model}; refusing to spend. Known: ${Object.keys(RATES).join(", ")}`);
